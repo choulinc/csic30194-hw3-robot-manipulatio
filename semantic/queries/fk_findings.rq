@@ -1,0 +1,60 @@
+PREFIX hw3:  <http://taica.course/hw3/ontology#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX soma: <http://www.ease-crc.org/ont/SOMA.owl#>
+# Task 1 findings (SPARQL): list EVERY kinematic fact of the described robot that differs
+# from the simulator -- the evidence for your report.
+# Input   : the merged graph (description + simulator + ontology), built from the files below; joints are matched by
+#           hw3:jointIndex, the base through hw3:hasBaseFrame / hw3:hasPositionComponent.
+# Files   : semantic/robot_description.ttl  the DESCRIPTION (nodes with hw3:producedBy "description")
+#           semantic/output/Grounded.ttl     the SIMULATOR facts (hw3:producedBy "simulator"); created by
+#                                            `pixi run python semantic/ground_robot.py`, also by fk-diag / ik-diag
+#           semantic/ontology/hw3-ontology.ttl  the classes and properties you may use
+# Process : for every property below, pair the described value with the simulator value of the
+#           same joint / base and keep the pairs that differ (numbers: tolerance 0.001):
+#           hw3:dh_a, hw3:dh_d, hw3:dh_alpha, hw3:hasParentLink, hw3:hasChildLink,
+#           hw3:hasPositionX / Y / Z, and the joint type (rdf:type).
+#           Hints: UNION, VALUES ?property { ... }, FILTER, isNumeric(), BIND(rdf:type AS ?property).
+# Output  : one row per wrong fact, columns:
+#   ?element    the DESCRIBED node (a joint, or the described base position node)
+#   ?property   the wrong property (IRI), e.g. hw3:dh_d, or rdf:type for a joint type
+#   ?described  the value in the description
+#   ?reference  the value in the simulator
+# Check   : pixi run fk-diag
+
+SELECT DISTINCT ?element ?property ?described ?reference
+WHERE {
+    {
+        ?robot hw3:producedBy "description" ; hw3:hasJoint ?element .
+        ?element hw3:jointIndex ?index ; ?property ?described .
+        ?simulator hw3:producedBy "simulator" ; hw3:hasJoint ?joint .
+        ?joint hw3:jointIndex ?index ; ?property ?reference .
+        VALUES ?property { hw3:dh_a hw3:dh_d hw3:dh_alpha }
+        FILTER (ABS(?described - ?reference) > 0.001)
+    } UNION {
+        ?robot hw3:producedBy "description" ; hw3:hasJoint ?element .
+        ?element hw3:jointIndex ?index ; ?property ?described .
+        ?simulator hw3:producedBy "simulator" ; hw3:hasJoint ?joint .
+        ?joint hw3:jointIndex ?index ; ?property ?reference .
+        VALUES ?property { hw3:hasParentLink hw3:hasChildLink }
+        FILTER (?described != ?reference)
+    } UNION {
+        ?robot hw3:producedBy "description" ;
+            hw3:hasBaseFrame/hw3:hasPositionComponent ?element .
+        ?simulator hw3:producedBy "simulator" ;
+            hw3:hasBaseFrame/hw3:hasPositionComponent ?position .
+        ?element ?property ?described .
+        ?position ?property ?reference .
+        VALUES ?property { hw3:hasPositionX hw3:hasPositionY hw3:hasPositionZ }
+        FILTER (ABS(?described - ?reference) > 0.001)
+    } UNION {
+        ?robot hw3:producedBy "description" ; hw3:hasJoint ?element .
+        ?element hw3:jointIndex ?index ; a ?described .
+        ?simulator hw3:producedBy "simulator" ; hw3:hasJoint ?joint .
+        ?joint hw3:jointIndex ?index ; a ?reference .
+        FILTER (?described IN (soma:RevoluteJoint, soma:PrismaticJoint))
+        FILTER (?reference IN (soma:RevoluteJoint, soma:PrismaticJoint))
+        FILTER (?described != ?reference)
+        BIND (rdf:type AS ?property)
+    }
+}
+ORDER BY ?element ?property

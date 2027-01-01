@@ -1,0 +1,15 @@
+# Local environments and caches
+.pixi/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Local diagnostics and generated files
+/artifacts/
+/semantic/output/
+*.zip
+*.sha256
+*.tex
+*.aux
+*.log
