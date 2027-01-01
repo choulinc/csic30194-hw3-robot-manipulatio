@@ -2,6 +2,16 @@
 
 Student ID: **B123245028**
 
+## Demo
+
+![UR5 pick-and-place demo](demo/manipulation.gif)
+
+A recorded episode of the provided FSM using the implemented FK/IK and corrected
+robot description. The white block is picked up with suction and placed inside
+the green goal outline. Motion is slowed and idle pauses shortened for viewing.
+
+[Download the MP4](demo/manipulation.mp4)
+
 ## Environment and inputs
 
 Use Linux and the released course HW3 template. This implementation was tested
